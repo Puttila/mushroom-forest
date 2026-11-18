@@ -99,7 +99,7 @@
     .giftbox button:disabled { opacity: .5; }
     body.inUp #menuBtn, body.inUp #menuPanel { display: none; }
     /* ---------- мутации ---------- */
-    #mut { position: fixed; left: 0; top: 0; width: min(100vw, 520px); height: 100dvh; z-index: 17; display: flex; flex-direction: column;
+    #mut { position: fixed; left: calc(50% - min(100vw, 520px) / 2); top: 0; width: min(100vw, 520px); height: 100dvh; z-index: 17; display: flex; flex-direction: column;
            box-sizing: border-box; transform: translateX(-105%); visibility: hidden;
            transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s;
            background: radial-gradient(ellipse at 50% 0%, #1f4a3a 0%, #12281f 55%, #0b1713 100%); border-right: 2px solid #47c05a;
@@ -140,7 +140,7 @@
     .mcell.dim { opacity: .3; }
     #mtInvT { margin: 12px 0 2px; font-size: 13px; opacity: .8; text-transform: uppercase; letter-spacing: .08em; }
     /* ---------- паки ---------- */
-    #packs { position: fixed; left: 50%; top: 0; width: min(100vw, 520px); height: 92dvh; z-index: 16; display: flex; flex-direction: column;
+    #packs { position: fixed; left: 50%; top: 0; width: min(100vw, 520px); height: 100dvh; z-index: 16; display: flex; flex-direction: column;
              box-sizing: border-box; transform: translate(-50%, -105%); visibility: hidden;
              transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s;
              background: radial-gradient(ellipse at 50% 0%, #3a2a5c 0%, #1d1830 55%, #120f20 100%);
@@ -229,6 +229,7 @@
                   box-shadow: 0 4px 0 #112519, 0 6px 10px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.18);
                   font-size: 11.5px; font-weight: 700; transition: transform .08s, box-shadow .08s; }
     #nav button .ic { font-size: 26px; line-height: 1; }
+    @media (max-width: 380px) { #nav button { font-size: 10px; } #nav button .ic { font-size: 23px; } #nav { gap: 6px; padding-left: 8px; padding-right: 8px; } }
     #nav button .lb { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     #nav button:active { transform: translateY(3px); box-shadow: 0 1px 0 #112519, inset 0 1px 0 rgba(255,255,255,.1); }
     #nav .dot { position: absolute; top: 6px; right: 8px; width: 10px; height: 10px;
@@ -245,7 +246,7 @@
              box-shadow: 0 -6px 24px rgba(0,0,0,.5); z-index: 10; box-sizing: border-box; }
     #sheet.open { transform: translate(-50%, 0); visibility: visible; transition: transform .25s ease, visibility 0s; }
     #sheet.dragging { pointer-events: none; }
-    #sheet.dragging.away { transform: translate(-50%, 105%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+    #sheet.dragging.away { transform: translate(-50%, 105%); visibility: hidden; transition: transform .14s ease-in, visibility 0s .14s; }
     #sheetHead { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 6px; flex: none; }
     #sheetHead b { font-size: 16px; }
     #invCount { opacity: .7; font-size: 13px; margin-left: 8px; }
@@ -324,17 +325,32 @@
               background: rgba(0,0,0,.6); border-radius: 6px; padding: 1px 6px; pointer-events: none; }
     .uprice.poor { color: #ff9d9d; }
 
-    /* ---------- проверка «ты не робот?» ---------- */
+    /* ---------- проверка на автокликер: на весь экран панель, которую надо зажать ---------- */
     #antiBar { font-size: 13px; color: #ffb4b4; padding-top: 4px; }
     #antiBar:empty { display: none; }
-    #antiModal { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; padding: 20px;
-                 background: rgba(0,0,0,.78); }
+    #antiModal { position: fixed; inset: 0; z-index: 9000; touch-action: none; -webkit-touch-callout: none;
+                 background: radial-gradient(ellipse at 50% 40%, #2a4d36 0%, #11241a 70%, #08120d 100%); cursor: pointer; }
     #antiModal[hidden] { display: none; }
-    #antiCard { width: min(88vw, 340px); box-sizing: border-box; padding: 20px; text-align: center;
-                border: 1px solid #3d8a4f; border-radius: 18px; background: #1d3325; }
-    #antiOpts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-    #antiOpts button { border: 0; border-radius: 14px; padding: 12px 0; font-size: 34px; background: #2a4533; }
-    #antiOpts button:active { background: #3d8a4f; }
+    #hpFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #6ee27f, #2f9e48);
+              opacity: .55; pointer-events: none; }
+    #hpFill.go { height: 100%; transition: height var(--hold, 3s) linear; }
+    #hpBox { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+             padding: 24px; text-align: center; pointer-events: none; }
+    #hpIcon { font-size: 76px; line-height: 1; filter: drop-shadow(0 0 18px rgba(110,226,127,.6)); }
+    #hpTitle { font-size: 26px; font-weight: bold; color: #eaffea; }
+    #hpText { font-size: 18px; color: #c7f0cc; max-width: 320px; line-height: 1.35; }
+    #hpSec { font-size: 54px; font-weight: bold; color: #fff; text-shadow: 0 0 14px rgba(0,0,0,.6); min-height: 62px; }
+    #hpWarn { font-size: 14px; color: #ffb4b4; min-height: 20px; }
+    #antiModal.holding #hpIcon { animation: hpPulse .9s ease-in-out infinite; }
+    @keyframes hpPulse { 50% { transform: scale(1.12); } }
+    #antiModal.shake { animation: hpShake .35s; }
+    @keyframes hpShake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    #banScreen { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center;
+                 gap: 14px; padding: 28px; text-align: center; background: #120808; color: #ffd6d6; }
+    #banScreen[hidden] { display: none; }
+    #banScreen .bi { font-size: 70px; }
+    #banScreen b { font-size: 24px; }
+    #banScreen p { margin: 0; max-width: 320px; line-height: 1.4; opacity: .85; }
 
     /* ---------- пассивный доход: еле заметная дрожь гриба и бледное "+N" над ним ---------- */
     .slot .ico { transform-origin: 50% 86%; }
@@ -537,12 +553,19 @@
     </div>
   </div>
   <div id="antiModal" hidden>
-    <div id="antiCard">
-      <div class="big">🤖 Проверка</div>
-      <div class="muted" style="margin-top:6px">Клики слишком ровные. Подтверди, что ты человек:</div>
-      <div id="antiAsk" class="big" style="margin-top:10px"></div>
-      <div id="antiOpts"></div>
+    <div id="hpFill"></div>
+    <div id="hpBox">
+      <div id="hpIcon">🍄</div>
+      <div id="hpTitle">Проверка</div>
+      <div id="hpText">Нажми в любом месте экрана и держи 3 секунды</div>
+      <div id="hpSec"></div>
+      <div id="hpWarn"></div>
     </div>
+  </div>
+  <div id="banScreen" hidden>
+    <div class="bi">⛔</div><b>Аккаунт заблокирован</b>
+    <p>Игра заметила автокликер: три нарушения на проверке. Играть с этого аккаунта больше нельзя.</p>
+    <p>Если это ошибка, напиши автору игры.</p>
   </div>
   <div id="toast"></div>
 
@@ -839,15 +862,15 @@
         const err = await r.json().catch(() => ({}));
         const e = new Error(typeof err.detail === "string" ? err.detail : "ошибка " + r.status);
         e.status = r.status;
+        if (r.status === 403 && err.detail === "banned") showBan();
         throw e;
       }
       return r.json();
     }
 
-    // Клики уходят на сервер пачками вместе со "следами" нажатий (время, место, длительность):
-    // по ним сервер отличает человека от автокликера. Пачка хранится, пока сервер её не подтвердит.
-    const CLIENT_V = 2, MAX_BATCH = 200, MAX_TAP_LOG = 100;
-    let outbox = null, tapLog = [], tapBase = null;
+    // Клики уходят на сервер пачками. Пачка хранится, пока сервер её не подтвердит.
+    const CLIENT_V = 3, MAX_BATCH = 200;
+    let outbox = null;
     let xpClick = 1;
     const unsent = () => pending + (outbox ? outbox.clicks : 0);
     function newBid() {
@@ -858,9 +881,7 @@
     function takeBatch() {
       const clicks = Math.min(pending, MAX_BATCH);
       pending -= clicks;
-      const taps = tapLog;
-      tapLog = []; tapBase = null;
-      return { bid: newBid(), clicks, taps };
+      return { bid: newBid(), clicks };
     }
     async function sync() {
       if (syncing) return;
@@ -1198,13 +1219,14 @@
         dragGhost.style.left = e.clientX + "px";
         dragGhost.style.top = e.clientY + "px";
       }
-      if (inventoryGesture.dragging) {                              // вынес гриб за шторку и подержал секунду: шторка уезжает
-        const sr = $("sheet").getBoundingClientRect();
-        const outside = e.clientY < sr.top - 8 || e.clientY > sr.bottom || e.clientX < sr.left || e.clientX > sr.right;
+      if (inventoryGesture.dragging) {                              // вынес гриб за сетку инвентаря: шторка почти сразу уезжает
+        const gr = $("grid").getBoundingClientRect();               // цели для броска внутри шторки только ячейки сетки
+        const outside = e.clientY < gr.top - 6 || e.clientY > gr.bottom + 6 || e.clientX < gr.left - 6 || e.clientX > gr.right + 6;
         if (outside && !inventoryGesture.outTimer && !$("sheet").classList.contains("away")) {
-          inventoryGesture.outTimer = setTimeout(() => $("sheet").classList.add("away"), 1000);
-        } else if (!outside && inventoryGesture.outTimer) {
+          inventoryGesture.outTimer = setTimeout(() => $("sheet").classList.add("away"), 70);
+        } else if (!outside) {                                      // вернул гриб к сетке: шторка выезжает обратно
           clearTimeout(inventoryGesture.outTimer); inventoryGesture.outTimer = null;
+          $("sheet").classList.remove("away");
         }
       }
       document.querySelectorAll(".slot.drop-target, .cell.drop-target").forEach((slot) => slot.classList.remove("drop-target"));
@@ -2052,55 +2074,103 @@
     $("upBack").onclick = () => { $("upPage").classList.remove("open"); document.body.classList.remove("inUp"); };
     $("btnUpgrades").onclick = openUpgrades;
 
-    // ---------- проверка «ты не робот?» ----------
-    let anti = { state: "ok" }, antiAt = 0;
+    // ---------- проверка на автокликер ----------
+    // Сервер раз в 5-15 тысяч кликов показывает панель на весь экран: её надо зажать на 3 секунды.
+    // Обычные быстрые тапы по панели в первые 5 секунд = нарушение (3 нарушения = бан). Решает сервер.
+    let anti = { state: "ok", warns: 0 };
+    const hold = { id: null, shownAt: 0, winEnd: 0, taps: 0, down: null, timer: 0, tick: 0, sent: false, busy: Promise.resolve() };
+    const FAIL_TAPS = 3, GRACE_MS = 700, TAP_MS = 450;
+    const antiCall = (act, n) => { hold.busy = hold.busy.then(() => api("/api/anti/check", { id: hold.id, act, n: n || 0 })).catch(() => null); return hold.busy; };
+    function showBan() { $("banScreen").hidden = false; $("antiModal").hidden = true; document.body.classList.add("banned"); }
     function applyAnti(a) {
       if (!a) return;
-      anti = a; antiAt = Date.now();
-      $("antiModal").hidden = a.state !== "challenge";
-      if (a.state === "challenge") {
-        $("antiAsk").textContent = "Нажми на " + a.ask;
-        $("antiOpts").innerHTML = "";
-        a.options.forEach((o) => {
-          const b = document.createElement("button");
-          b.textContent = o;
-          b.onclick = () => answerAnti(o);
-          $("antiOpts").appendChild(b);
-        });
+      anti = a;
+      $("antiBar").textContent = a.warns ? "⚠ Предупреждения: " + a.warns + "/" + a.max_warns : "";
+      if (a.state === "check") {
+        if (hold.id !== a.id) {                                        // новая проверка
+          hold.id = a.id; hold.shownAt = Date.now(); hold.taps = 0; hold.sent = false;
+          hold.winEnd = Date.now() + Math.max(0, a.window_ms - a.elapsed * 1000);
+          $("hpTitle").textContent = "Проверка";
+          $("hpText").textContent = "Нажми в любом месте экрана и держи " + Math.round(a.hold_ms / 1000) + " секунды";
+          $("hpWarn").textContent = a.warns ? "⚠ Предупреждения: " + a.warns + " из " + a.max_warns : "";
+          $("antiModal").hidden = false;
+          resetHold();
+          Snd.play("ui_open");
+        }
+      } else {
+        hold.id = null;
+        $("antiModal").hidden = true;
+        resetHold();
       }
-      tickAnti();
     }
-    function tickAnti() {
-      const left = anti.state === "blocked" ? Math.max(0, anti.until - (Date.now() - antiAt) / 1000) : 0;
-      $("antiBar").textContent = left > 0 ? "⏸ Клики на паузе: " + fmtTime(left) : "";
+    function resetHold() {
+      clearTimeout(hold.timer); clearInterval(hold.tick);
+      hold.down = null;
+      const f = $("hpFill"); f.classList.remove("go"); f.style.setProperty("--hold", "0s");
+      $("antiModal").classList.remove("holding");
+      $("hpSec").textContent = "";
     }
-    setInterval(tickAnti, 500);
-    async function answerAnti(choice) {
-      try {
-        const res = await api("/api/anti/answer", { choice });
-        applyState(res);
-        if (res.answer === "wrong") toast("Не тот значок, попробуй ещё");
-        else if (res.answer === "ok") toast("Спасибо! Можно кликать");
-      } catch (e) { toast("❌ " + e.message); }
+    $("antiModal").addEventListener("contextmenu", (e) => e.preventDefault());
+    $("antiModal").addEventListener("pointerdown", (e) => {
+      if (!e.isTrusted || !e.isPrimary || hold.down !== null || !hold.id) return;
+      e.preventDefault();
+      try { $("antiModal").setPointerCapture(e.pointerId); } catch (_) {}
+      const total = anti.hold_ms || 3000;
+      hold.down = { t: performance.now(), pid: e.pointerId };
+      antiCall("hold");
+      const f = $("hpFill");
+      f.style.setProperty("--hold", total / 1000 + "s");
+      void f.offsetWidth; f.classList.add("go");
+      $("antiModal").classList.add("holding");
+      hold.tick = setInterval(() => {
+        if (!hold.down) return;
+        const left = Math.max(0, total - (performance.now() - hold.down.t));
+        $("hpSec").textContent = (left / 1000).toFixed(1);
+      }, 100);
+      hold.timer = setTimeout(async () => {
+        if (!hold.down) return;
+        clearInterval(hold.tick); $("hpSec").textContent = "✓";
+        const res = await antiCall("pass");
+        if (res) { applyState(res); if (res.answer === "ok") toast("Проверка пройдена. Хороших кликов!"); else { toast("Держи чуть дольше"); resetHold(); } }
+        else resetHold();
+      }, total);
+    });
+    function endHold(e, cancelled) {
+      if (!hold.down || hold.down.pid !== e.pointerId) return;
+      const dur = performance.now() - hold.down.t, total = anti.hold_ms || 3000;
+      if (dur >= total) return;                                        // удержал: ждём ответ сервера
+      resetHold();
+      antiCall("release");
+      const quick = !cancelled && dur < TAP_MS && Date.now() >= hold.shownAt + GRACE_MS && Date.now() <= hold.winEnd;
+      if (quick) {                                                     // быстрый тап по панели
+        hold.taps++;
+        $("antiModal").classList.remove("shake"); void $("antiModal").offsetWidth; $("antiModal").classList.add("shake");
+        if (hold.taps === FAIL_TAPS - 1) $("hpText").textContent = "Не кликай: просто зажми панель и держи";
+        if (hold.taps >= FAIL_TAPS && !hold.sent) { hold.sent = true; reportTaps(hold.taps); }
+      }
     }
-    const clicksPaused = () => anti.state !== "ok" && (anti.state !== "blocked" || Date.now() - antiAt < anti.until * 1000);
+    async function reportTaps(n) {
+      const res = await antiCall("taps", n);
+      if (!res) return;
+      applyState(res);
+      if (res.answer === "ban") { showBan(); return; }
+      if (res.answer === "fail") {
+        const left = res.anti.max_warns - res.anti.warns;
+        alertMsg("⚠ Предупреждение " + res.anti.warns + " из " + res.anti.max_warns + "\n\n" +
+          "Ты кликал по панели проверки. Споры, добытые с прошлой проверки, сброшены: −" + fmt(res.lost) + " 🌱.\n" +
+          (left === 1 ? "Следующее нарушение: бан аккаунта." : "Ещё нарушений до бана: " + left + "."));
+      }
+    }
+    document.addEventListener("pointerup", (e) => endHold(e, false), true);
+    document.addEventListener("pointercancel", (e) => endHold(e, true), true);
+    document.addEventListener("visibilitychange", () => { if (document.hidden && hold.down) { const d = hold.down; endHold({ pointerId: d.pid }, true); } });
+    const clicksPaused = () => anti.state === "check";
 
     // ---------- клики по поляне ----------
-    const downAt = new Map();                          // когда палец/кнопка опустились (для длительности нажатия)
     let renderQueued = false;
-    const tapEntry = new Map();
     function doClick(e) {                             // клик по поляне = клик сразу по всем грибам
       if (!e.isTrusted || !state || clickPower === 0) return;   // событие, сделанное скриптом, не считаем
-      if (clicksPaused()) { if (anti.state === "blocked") toast("Клики на паузе"); return; }
-      if (tapLog.length < MAX_TAP_LOG) {
-        if (tapBase === null) tapBase = e.timeStamp;
-        const t0 = downAt.get(e.pointerId);
-        const entry = [Math.round(e.timeStamp - tapBase), Math.round(e.clientX), Math.round(e.clientY),
-                       Math.round(t0 === undefined ? 0 : e.timeStamp - t0),
-                       e.pointerType === "touch" ? 1 : e.pointerType === "pen" ? 2 : 0];
-        tapLog.push(entry);
-        tapEntry.set(e.pointerId, [entry, e.timeStamp]);        // длительность нажатия допишем, когда палец поднимется
-      }
+      if (clicksPaused()) return;
       Snd.click();
       spores += clickPower;
       xp += xpClick;
@@ -2153,7 +2223,6 @@
       return meadowMask.a[(y * meadowMask.W + x) * 4 + 3] > 8;
     }
     stage.addEventListener("pointerdown", (e) => {
-      downAt.set(e.pointerId, e.timeStamp);
       const sl = e.target.closest(".slot");
       if (!sl && !inMeadow(e.clientX, e.clientY)) { scenePointer = null; return; }   // вне поляны не кликается
       if (state) doClick(e);                                        // клик засчитываем сразу при касании: по любой ячейке (и закрытой) и по всему кругу
@@ -2189,16 +2258,12 @@
       }
     });
     stage.addEventListener("pointerup", (e) => {
-      setTimeout(() => downAt.delete(e.pointerId), 0);
-      const te = tapEntry.get(e.pointerId);
-      if (te) { te[0][3] = Math.round(e.timeStamp - te[1]); tapEntry.delete(e.pointerId); }
       clearTimeout(holdTimer);
       const moved = scenePointer && scenePointer.id === e.pointerId && scenePointer.moved;
       scenePointer = null;
       held = false;
     });
     stage.addEventListener("pointercancel", (e) => {
-      tapEntry.delete(e.pointerId);
       clearTimeout(holdTimer);
       scenePointer = null;
       held = false;

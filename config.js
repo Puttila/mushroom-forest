@@ -1,1 +1,1 @@
-const API = "https://neil-louise-literally-generator.trycloudflare.com";
+const API = "https://relevant-launches-messenger-enterprises.trycloudflare.com";
