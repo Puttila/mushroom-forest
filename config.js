@@ -1,1 +1,1 @@
-const API = "https://colour-currently-charger-points.trycloudflare.com";
+const API = "https://surgery-zen-shelter-testament.trycloudflare.com";
