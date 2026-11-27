@@ -325,26 +325,17 @@
               background: rgba(0,0,0,.6); border-radius: 6px; padding: 1px 6px; pointer-events: none; }
     .uprice.poor { color: #ff9d9d; }
 
-    /* ---------- проверка на автокликер: на весь экран панель, которую надо зажать ---------- */
+    /* ---------- защита от автокликера: предупреждения ---------- */
     #antiBar { font-size: 13px; color: #ffb4b4; padding-top: 4px; }
     #antiBar:empty { display: none; }
-    #antiModal { position: fixed; inset: 0; z-index: 9000; touch-action: none; -webkit-touch-callout: none;
-                 background: radial-gradient(ellipse at 50% 40%, #2a4d36 0%, #11241a 70%, #08120d 100%); cursor: pointer; }
-    #antiModal[hidden] { display: none; }
-    #hpFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, #6ee27f, #2f9e48);
-              opacity: .55; pointer-events: none; }
-    #hpFill.go { height: 100%; transition: height var(--hold, 3s) linear; }
-    #hpBox { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-             padding: 24px; text-align: center; pointer-events: none; }
-    #hpIcon { font-size: 76px; line-height: 1; filter: drop-shadow(0 0 18px rgba(110,226,127,.6)); }
-    #hpTitle { font-size: 26px; font-weight: bold; color: #eaffea; }
-    #hpText { font-size: 18px; color: #c7f0cc; max-width: 320px; line-height: 1.35; }
-    #hpSec { font-size: 54px; font-weight: bold; color: #fff; text-shadow: 0 0 14px rgba(0,0,0,.6); min-height: 62px; }
-    #hpWarn { font-size: 14px; color: #ffb4b4; min-height: 20px; }
-    #antiModal.holding #hpIcon { animation: hpPulse .9s ease-in-out infinite; }
-    @keyframes hpPulse { 50% { transform: scale(1.12); } }
-    #antiModal.shake { animation: hpShake .35s; }
-    @keyframes hpShake { 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+    #warnModal { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 20px; background: rgba(0,0,0,.78); }
+    #warnModal[hidden] { display: none; }
+    #warnCard { width: min(88vw, 360px); box-sizing: border-box; padding: 22px 20px; border: 2px solid #d9534f; border-radius: 18px;
+                background: #2b1414; text-align: center; color: #ffe0e0; }
+    #warnIcon { font-size: 54px; line-height: 1; }
+    #warnTitle { margin: 8px 0 10px; font-size: 21px; font-weight: bold; }
+    #warnText { font-size: 15px; line-height: 1.4; opacity: .9; white-space: pre-line; }
+    #warnOk { margin-top: 16px; padding: 10px 26px; border: 0; border-radius: 12px; background: #d9534f; color: #fff; font-size: 16px; font-weight: bold; }
     #banScreen { position: fixed; inset: 0; z-index: 9500; display: flex; flex-direction: column; align-items: center; justify-content: center;
                  gap: 14px; padding: 28px; text-align: center; background: #120808; color: #ffd6d6; }
     #banScreen[hidden] { display: none; }
@@ -552,19 +543,17 @@
       <button id="afkClose">Продолжить</button>
     </div>
   </div>
-  <div id="antiModal" hidden>
-    <div id="hpFill"></div>
-    <div id="hpBox">
-      <div id="hpIcon">🍄</div>
-      <div id="hpTitle">Проверка</div>
-      <div id="hpText">Нажми в любом месте экрана и держи 3 секунды</div>
-      <div id="hpSec"></div>
-      <div id="hpWarn"></div>
+  <div id="warnModal" hidden>
+    <div id="warnCard">
+      <div id="warnIcon">⚠️</div>
+      <div id="warnTitle"></div>
+      <div id="warnText"></div>
+      <button id="warnOk">Понятно</button>
     </div>
   </div>
   <div id="banScreen" hidden>
     <div class="bi">⛔</div><b>Аккаунт заблокирован</b>
-    <p>Игра заметила автокликер: три нарушения на проверке. Играть с этого аккаунта больше нельзя.</p>
+    <p>Игра заметила автокликер: три предупреждения. Играть с этого аккаунта больше нельзя.</p>
     <p>Если это ошибка, напиши автору игры.</p>
   </div>
   <div id="toast"></div>
@@ -869,7 +858,7 @@
     }
 
     // Клики уходят на сервер пачками. Пачка хранится, пока сервер её не подтвердит.
-    const CLIENT_V = 3, MAX_BATCH = 200;
+    const CLIENT_V = 4, MAX_BATCH = 200;
     let outbox = null;
     let xpClick = 1;
     const unsent = () => pending + (outbox ? outbox.clicks : 0);
@@ -881,7 +870,7 @@
     function takeBatch() {
       const clicks = Math.min(pending, MAX_BATCH);
       pending -= clicks;
-      return { bid: newBid(), clicks };
+      return { bid: newBid(), clicks, taps: tapLog.splice(0, clicks) };
     }
     async function sync() {
       if (syncing) return;
@@ -1223,7 +1212,7 @@
         const gr = $("grid").getBoundingClientRect();               // цели для броска внутри шторки только ячейки сетки
         const outside = e.clientY < gr.top - 6 || e.clientY > gr.bottom + 6 || e.clientX < gr.left - 6 || e.clientX > gr.right + 6;
         if (outside && !inventoryGesture.outTimer && !$("sheet").classList.contains("away")) {
-          inventoryGesture.outTimer = setTimeout(() => $("sheet").classList.add("away"), 70);
+          inventoryGesture.outTimer = setTimeout(() => $("sheet").classList.add("away"), 570);
         } else if (!outside) {                                      // вернул гриб к сетке: шторка выезжает обратно
           clearTimeout(inventoryGesture.outTimer); inventoryGesture.outTimer = null;
           $("sheet").classList.remove("away");
@@ -2074,103 +2063,69 @@
     $("upBack").onclick = () => { $("upPage").classList.remove("open"); document.body.classList.remove("inUp"); };
     $("btnUpgrades").onclick = openUpgrades;
 
-    // ---------- проверка на автокликер ----------
-    // Сервер раз в 5-15 тысяч кликов показывает панель на весь экран: её надо зажать на 3 секунды.
-    // Обычные быстрые тапы по панели в первые 5 секунд = нарушение (3 нарушения = бан). Решает сервер.
-    let anti = { state: "ok", warns: 0 };
-    const hold = { id: null, shownAt: 0, winEnd: 0, taps: 0, down: null, timer: 0, tick: 0, sent: false, busy: Promise.resolve() };
-    const FAIL_TAPS = 3, GRACE_MS = 700, TAP_MS = 450;
-    const antiCall = (act, n) => { hold.busy = hold.busy.then(() => api("/api/anti/check", { id: hold.id, act, n: n || 0 })).catch(() => null); return hold.busy; };
-    function showBan() { $("banScreen").hidden = false; $("antiModal").hidden = true; document.body.classList.add("banned"); }
+    // ---------- защита от автокликера ----------
+    // Клиент ничего не решает: он лишь не даёт кликать чаще 40 раз в секунду и вместе с кликами шлёт "следы"
+    // (пауза между кликами, точка, длительность нажатия). Разбор, предупреждения и бан делает сервер (antimacro.py).
+    let anti = { warns: 0, max_warns: 3, notice: null };
+    function showBan() { $("banScreen").hidden = false; $("warnModal").hidden = true; document.body.classList.add("banned"); }
     function applyAnti(a) {
       if (!a) return;
       anti = a;
       $("antiBar").textContent = a.warns ? "⚠ Предупреждения: " + a.warns + "/" + a.max_warns : "";
-      if (a.state === "check") {
-        if (hold.id !== a.id) {                                        // новая проверка
-          hold.id = a.id; hold.shownAt = Date.now(); hold.taps = 0; hold.sent = false;
-          hold.winEnd = Date.now() + Math.max(0, a.window_ms - a.elapsed * 1000);
-          $("hpTitle").textContent = "Проверка";
-          $("hpText").textContent = "Нажми в любом месте экрана и держи " + Math.round(a.hold_ms / 1000) + " секунды";
-          $("hpWarn").textContent = a.warns ? "⚠ Предупреждения: " + a.warns + " из " + a.max_warns : "";
-          $("antiModal").hidden = false;
-          resetHold();
-          Snd.play("ui_open");
-        }
-      } else {
-        hold.id = null;
-        $("antiModal").hidden = true;
-        resetHold();
-      }
+      const n = a.notice;
+      if (!n) return;
+      if (n.ban) { showBan(); return; }
+      const left = a.max_warns - n.n;
+      $("warnTitle").textContent = "Предупреждение " + n.n + " из " + a.max_warns;
+      $("warnText").textContent = "Игра заметила клики, похожие на автокликер. Весь прогресс с начала сессии или прошлого предупреждения откатился: −" +
+        fmt(n.lost) + " 🌱.\n\n" + (left === 1 ? "Следующее предупреждение: бан аккаунта." : "Предупреждений до бана: " + left + ".") +
+        "\n\nЕсли ты кликаешь сам, просто продолжай играть.";
+      $("warnModal").hidden = false;
+      Snd.play("error");
     }
-    function resetHold() {
-      clearTimeout(hold.timer); clearInterval(hold.tick);
-      hold.down = null;
-      const f = $("hpFill"); f.classList.remove("go"); f.style.setProperty("--hold", "0s");
-      $("antiModal").classList.remove("holding");
-      $("hpSec").textContent = "";
+    $("warnOk").onclick = async () => {
+      $("warnModal").hidden = true;
+      try { const r = await api("/api/anti/ack", {}); anti.notice = null; if (r.anti) anti = r.anti; } catch (_) {}
+    };
+    // потолок 40 кликов в секунду (скользящее окно) и сбор следов
+    const MAX_CPS = 40;
+    const tapTimes = [];
+    let lastTapT = 0;
+    const tapLog = [];                                 // следы ещё не отправленных кликов (по одному на клик)
+    const downTap = new Map();                         // pointerId -> след, у которого ждём длительность нажатия
+    function tapAllowed(t) {
+      while (tapTimes.length && t - tapTimes[0] >= 1000) tapTimes.shift();
+      if (tapTimes.length >= MAX_CPS) return false;
+      tapTimes.push(t);
+      return true;
     }
-    $("antiModal").addEventListener("contextmenu", (e) => e.preventDefault());
-    $("antiModal").addEventListener("pointerdown", (e) => {
-      if (!e.isTrusted || !e.isPrimary || hold.down !== null || !hold.id) return;
-      e.preventDefault();
-      try { $("antiModal").setPointerCapture(e.pointerId); } catch (_) {}
-      const total = anti.hold_ms || 3000;
-      hold.down = { t: performance.now(), pid: e.pointerId };
-      antiCall("hold");
-      const f = $("hpFill");
-      f.style.setProperty("--hold", total / 1000 + "s");
-      void f.offsetWidth; f.classList.add("go");
-      $("antiModal").classList.add("holding");
-      hold.tick = setInterval(() => {
-        if (!hold.down) return;
-        const left = Math.max(0, total - (performance.now() - hold.down.t));
-        $("hpSec").textContent = (left / 1000).toFixed(1);
-      }, 100);
-      hold.timer = setTimeout(async () => {
-        if (!hold.down) return;
-        clearInterval(hold.tick); $("hpSec").textContent = "✓";
-        const res = await antiCall("pass");
-        if (res) { applyState(res); if (res.answer === "ok") toast("Проверка пройдена. Хороших кликов!"); else { toast("Держи чуть дольше"); resetHold(); } }
-        else resetHold();
-      }, total);
-    });
-    function endHold(e, cancelled) {
-      if (!hold.down || hold.down.pid !== e.pointerId) return;
-      const dur = performance.now() - hold.down.t, total = anti.hold_ms || 3000;
-      if (dur >= total) return;                                        // удержал: ждём ответ сервера
-      resetHold();
-      antiCall("release");
-      const quick = !cancelled && dur < TAP_MS && Date.now() >= hold.shownAt + GRACE_MS && Date.now() <= hold.winEnd;
-      if (quick) {                                                     // быстрый тап по панели
-        hold.taps++;
-        $("antiModal").classList.remove("shake"); void $("antiModal").offsetWidth; $("antiModal").classList.add("shake");
-        if (hold.taps === FAIL_TAPS - 1) $("hpText").textContent = "Не кликай: просто зажми панель и держи";
-        if (hold.taps >= FAIL_TAPS && !hold.sent) { hold.sent = true; reportTaps(hold.taps); }
-      }
+    function recordTap(e, t) {
+      const r1 = (v) => Math.round(v * 10) / 10;
+      const dt = lastTapT ? Math.min(60000, Math.max(0, r1(t - lastTapT))) : 60000;
+      lastTapT = t;
+      const kind = e.pointerType === "touch" ? 1 : e.pointerType === "pen" ? 2 : 0;
+      const tap = [dt, r1(e.clientX), r1(e.clientY), -1, kind];
+      tapLog.push(tap);
+      if (tapLog.length > 5000) tapLog.splice(0, tapLog.length - 5000);
+      downTap.set(e.pointerId, { tap, t });
+      if (downTap.size > 20) downTap.delete(downTap.keys().next().value);
     }
-    async function reportTaps(n) {
-      const res = await antiCall("taps", n);
-      if (!res) return;
-      applyState(res);
-      if (res.answer === "ban") { showBan(); return; }
-      if (res.answer === "fail") {
-        const left = res.anti.max_warns - res.anti.warns;
-        alertMsg("⚠ Предупреждение " + res.anti.warns + " из " + res.anti.max_warns + "\n\n" +
-          "Ты кликал по панели проверки. Споры, добытые с прошлой проверки, сброшены: −" + fmt(res.lost) + " 🌱.\n" +
-          (left === 1 ? "Следующее нарушение: бан аккаунта." : "Ещё нарушений до бана: " + left + "."));
-      }
-    }
-    document.addEventListener("pointerup", (e) => endHold(e, false), true);
-    document.addEventListener("pointercancel", (e) => endHold(e, true), true);
-    document.addEventListener("visibilitychange", () => { if (document.hidden && hold.down) { const d = hold.down; endHold({ pointerId: d.pid }, true); } });
-    const clicksPaused = () => anti.state === "check";
+    const endTap = (e) => {
+      const d = downTap.get(e.pointerId);
+      if (!d) return;
+      downTap.delete(e.pointerId);
+      d.tap[3] = Math.round(Math.max(0, (e.timeStamp || performance.now()) - d.t) * 10) / 10;
+    };
+    document.addEventListener("pointerup", endTap, true);
+    document.addEventListener("pointercancel", endTap, true);
 
     // ---------- клики по поляне ----------
     let renderQueued = false;
     function doClick(e) {                             // клик по поляне = клик сразу по всем грибам
       if (!e.isTrusted || !state || clickPower === 0) return;   // событие, сделанное скриптом, не считаем
-      if (clicksPaused()) return;
+      const tNow = e.timeStamp > 0 ? e.timeStamp : performance.now();
+      if (!tapAllowed(tNow)) return;                  // быстрее 40 кликов в секунду не считаем
+      recordTap(e, tNow);
       Snd.click();
       spores += clickPower;
       xp += xpClick;
