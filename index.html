@@ -99,7 +99,7 @@
     .giftbox button:disabled { opacity: .5; }
     body.inUp #menuBtn, body.inUp #menuPanel { display: none; }
     /* ---------- мутации ---------- */
-    #mut { position: fixed; left: calc(50% - min(100vw, 520px) / 2); top: 0; width: min(100vw, 520px); height: 100dvh; z-index: 17; display: flex; flex-direction: column;
+    #mut { position: fixed; left: 0; top: 0; width: min(100vw, 520px); height: 100dvh; z-index: 17; display: flex; flex-direction: column;
            box-sizing: border-box; transform: translateX(-105%); visibility: hidden;
            transition: transform .35s cubic-bezier(.2,.8,.2,1), visibility 0s .35s;
            background: radial-gradient(ellipse at 50% 0%, #1f4a3a 0%, #12281f 55%, #0b1713 100%); border-right: 2px solid #47c05a;
@@ -2093,9 +2093,17 @@
     let lastTapT = 0;
     const tapLog = [];                                 // следы ещё не отправленных кликов (по одному на клик)
     const downTap = new Map();                         // pointerId -> след, у которого ждём длительность нажатия
+    // те же потолки, что на сервере (чуть строже, чтобы клиент не считал лишнего): 40/с, потом "минута" и "час"
+    let buckets = null, bucketsAt = 0;
     function tapAllowed(t) {
       while (tapTimes.length && t - tapTimes[0] >= 1000) tapTimes.shift();
       if (tapTimes.length >= MAX_CPS) return false;
+      if (!buckets) buckets = ((anti.buckets || [[80, 40], [900, 10], [12000, 6]]).slice(1)).map(([cap, rate]) => ({ cap, rate: rate * 0.97, tok: cap * 0.97 }));
+      const now = performance.now(), dt = bucketsAt ? Math.min(3600, (now - bucketsAt) / 1000) : 0;
+      bucketsAt = now;
+      for (const b of buckets) b.tok = Math.min(b.cap * 0.97, b.tok + dt * b.rate);
+      if (buckets.some((b) => b.tok < 1)) return false;                // дольше минуты/часа так быстро не кликают: клик не засчитан
+      for (const b of buckets) b.tok -= 1;
       tapTimes.push(t);
       return true;
     }
